@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>SMuDY</title>
+    <style>
+        body {
+            font-family: Arial;
+            background: linear-gradient(to right, #dbeafe, #e0f2fe);
+            text-align: center;
+        }
+
+        h1 {
+            color: #2563eb;
+        }
+
+        textarea {
+            width: 60%;
+            height: 120px;
+            border-radius: 10px;
+            padding: 10px;
+        }
+
+        button {
+            padding: 10px 20px;
+            margin: 5px;
+            border-radius: 10px;
+            border: none;
+            background: #2563eb;
+            color: white;
+            cursor: pointer;
+        }
+
+        #output {
+            width: 70%;
+            margin: auto;
+            margin-top: 20px;
+            background: white;
+            padding: 15px;
+            border-radius: 10px;
+        }
+    </style>
+</head>
+
+<body>
+
+<h1>SMuDY 🧠</h1>
+
+<textarea id="text" placeholder="Enter your notes..."></textarea><br><br>
+
+<input type="file" id="file"><br><br>
+
+<button onclick="submitData()">Submit</button>
+
+<div id="options" style="display:none;">
+    <h3>Choose Option</h3>
+    <button onclick="generate('summary')">Summary</button>
+    <button onclick="generate('weightage')">Weightage</button>
+    <button onclick="generate('questions')">Questions</button>
+    <button onclick="generate('topics')">Related Topics</button>
+    <button onclick="generate('flashcards')">Flashcards</button>
+    <button onclick="generate('nextprev')">Prev/Next</button>
+</div>
+
+<div id="output"></div>
+
+<div id="actions" style="display:none;">
+    <button onclick="copyText()">Copy</button>
+    <button onclick="downloadText()">Download</button>
+    <button onclick="readText()">Read</button>
+    <button onclick="submitData()">Submit</button>
+    
+</div>
+
+<script src="/static/script.js">
+
+let storedText = "";
+let resultText = "";
+
+function submitData() {
+    let text = document.getElementById("text").value;
+    let file = document.getElementById("file").files[0];
+
+    let formData = new FormData();
+    formData.append("text", text);
+    if (file) formData.append("file", file);
+
+    fetch("/process", {
+        method: "POST",
+        body: formData
+    })
+    .then(res => res.json())
+    .then(data => {
+        if (data.error) {
+            alert(data.error);
+        } else {
+            storedText = data.text;
+            document.getElementById("options").style.display = "block";
+        }
+    });
+}
+
+function generate(option) {
+    fetch("/generate", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({text: storedText, option: option})
+    })
+    .then(res => res.json())
+    .then(data => {
+        resultText = data.result;
+        document.getElementById("output").innerText = resultText;
+        document.getElementById("actions").style.display = "block";
+    });
+}
+
+function copyText() {
+    navigator.clipboard.writeText(resultText);
+    alert("Copied!");
+}
+
+function downloadText() {
+    let blob = new Blob([resultText], {type: "text/plain"});
+    let a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "summary.txt";
+    a.click();
+}
+
+function readText() {
+    let speech = new SpeechSynthesisUtterance(resultText);
+    speechSynthesis.speak(speech);
+}
+
+</script>
+
+</body>
+</html>
